@@ -7,7 +7,6 @@ from app.core.database import get_db
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-
 @router.post("/signup", response_model=AuthResponse)
 async def signup(req: SignupRequest):
     s = get_settings()
@@ -20,78 +19,46 @@ async def signup(req: SignupRequest):
             "password": req.password,
             "options": {"data": {"full_name": req.full_name}},
         })
+
+        # 🔥 ensure signup worked
+        if not result or not result.user:
+            raise Exception("Signup failed: No user returned from Supabase")
+
     except Exception as e:
         msg = str(e)
+        print("🔥 SUPABASE ERROR:", msg)
+
         if "already" in msg.lower() or "exists" in msg.lower():
-            raise HTTPException(status_code=409, detail="An account with this email already exists")
-        raise HTTPException(status_code=400, detail="Signup failed. Please try again.")
+            raise HTTPException(
+                status_code=409,
+                detail="User already exists"
+            )
 
-    if not result.user:
-      print("FULL ERROR:", str(e))  # shows in Render logs
-      raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(
+            status_code=400,
+            detail=f"REAL ERROR: {msg}"
+        )
 
+    # ✅ generate token
     token = create_access_token(result.user.id, req.email)
 
-    # Profile may not exist yet if the trigger hasn't fired; build a fallback
+    # ✅ fetch profile safely
     db = get_db()
-    profile = db.table("profiles").select("*").eq("id", result.user.id).execute()
-    user_data = profile.data[0] if profile.data else {
-        "id": result.user.id,
-        "email": req.email,
-        "full_name": req.full_name,
-        "preferences": {"theme": "dark", "difficulty": "medium"},
-        "streak_count": 0,
-    }
-
-    return AuthResponse(access_token=token, user=user_data)
-
-
-@router.post("/login", response_model=AuthResponse)
-async def login(req: LoginRequest):
-    s = get_settings()
-    from supabase import create_client
-    client = create_client(s.supabase_url, s.supabase_key)
-
     try:
-        result = client.auth.sign_in_with_password({
-            "email": req.email,
-            "password": req.password,
-        })
+        profile = db.table("profiles").select("*").eq("id", result.user.id).execute()
+        user_data = profile.data[0] if profile.data else None
     except Exception as e:
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+        print("🔥 PROFILE FETCH ERROR:", str(e))
+        user_data = None
 
-    if not result.user:
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-
-    token = create_access_token(result.user.id, req.email)
-    db = get_db()
-    profile = db.table("profiles").select("*").eq("id", result.user.id).execute()
-    user_data = profile.data[0] if profile.data else {
-        "id": result.user.id,
-        "email": req.email,
-        "full_name": "",
-        "preferences": {"theme": "dark", "difficulty": "medium"},
-        "streak_count": 0,
-    }
+    # ✅ fallback if profile missing
+    if not user_data:
+        user_data = {
+            "id": result.user.id,
+            "email": req.email,
+            "full_name": req.full_name,
+            "preferences": {"theme": "dark", "difficulty": "medium"},
+            "streak_count": 0,
+        }
 
     return AuthResponse(access_token=token, user=user_data)
-
-
-@router.get("/me")
-async def get_me(user=Depends(get_current_user)):
-    return user
-
-
-@router.patch("/profile")
-async def update_profile(req: ProfileUpdate, user=Depends(get_current_user)):
-    db = get_db()
-    update_data = {}
-    if req.full_name is not None:
-        update_data["full_name"] = req.full_name
-    if req.preferences is not None:
-        update_data["preferences"] = req.preferences
-    if not update_data:
-        return user
-
-    db.table("profiles").update(update_data).eq("id", user["id"]).execute()
-    return {**user, **update_data}
