@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-primary: #0a0e1a;
+    --bg-secondary: #111827;
+    --bg-card: #1a1f36;
+    --border: #2a3155;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --accent: #3b82f6;
+    --accent-glow: rgba(59, 130, 246, 0.15);
+  }
+  body {
+    @apply bg-surface-900 text-surface-200 antialiased;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-surface-800/80 backdrop-blur-sm border border-white/5 rounded-2xl;
+  }
+  .input-field {
+    @apply w-full bg-surface-800 border border-white/10 rounded-xl px-4 py-3 text-surface-200
+    placeholder:text-surface-200/40 focus:outline-none focus:ring-2 focus:ring-brand-500/50
+    focus:border-brand-500/50 transition-all;
+  }
+  .btn-primary {
+    @apply bg-gradient-to-r from-brand-500 to-blue-600 text-white font-semibold
+    px-6 py-3 rounded-xl hover:opacity-90 transition-all active:scale-[0.98]
+    disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-secondary {
+    @apply bg-surface-700 text-surface-200 font-medium px-5 py-2.5 rounded-xl
+    border border-white/10 hover:bg-surface-700/80 transition-all;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #2a3155; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+
+/* Markdown inside chat */
+.prose-chat h1, .prose-chat h2, .prose-chat h3 { @apply font-bold mt-4 mb-2; }
+.prose-chat h1 { @apply text-xl; }
+.prose-chat h2 { @apply text-lg; }
+.prose-chat p { @apply mb-3 leading-relaxed; }
+.prose-chat ul, .prose-chat ol { @apply ml-5 mb-3 space-y-1; }
+.prose-chat ul { @apply list-disc; }
+.prose-chat ol { @apply list-decimal; }
+.prose-chat code { @apply bg-surface-900 px-1.5 py-0.5 rounded text-sm font-mono text-brand-400; }
+.prose-chat pre { @apply bg-surface-900 rounded-xl p-4 overflow-x-auto mb-3; }
+.prose-chat pre code { @apply bg-transparent p-0; }
+.prose-chat blockquote { @apply border-l-4 border-brand-500 pl-4 italic text-surface-200/70; }
+.prose-chat strong { @apply font-semibold text-surface-50; }
+.prose-chat table { @apply w-full border-collapse mb-3; }
+.prose-chat th, .prose-chat td { @apply border border-white/10 px-3 py-2 text-sm; }
+.prose-chat th { @apply bg-surface-800 font-semibold; }
