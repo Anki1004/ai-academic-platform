@@ -27,7 +27,8 @@ async def signup(req: SignupRequest):
         raise HTTPException(status_code=400, detail="Signup failed. Please try again.")
 
     if not result.user:
-        raise HTTPException(status_code=400, detail="Signup failed — please check your email for confirmation")
+      print("FULL ERROR:", str(e))  # shows in Render logs
+      raise HTTPException(status_code=400, detail=str(e))
 
     token = create_access_token(result.user.id, req.email)
 
